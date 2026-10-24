@@ -1,0 +1,41 @@
+# VLABench labelled / action-free co-training over an explicit episode manifest.
+#
+# Supersedes the per-variant cap split of vlabench_cotrain.yaml, which handed
+# the ten tasks 15..258 labelled episodes each (poker alone has 52 variants).
+# The manifest is task-balanced and nested -- build it once with
+#   python openwam-hpc/tools/build_vlabench_task_split.py --dataset-dir <dir>
+# which writes <dir>/meta/task_balanced_split.json with the keys
+#   holdout    20/task, never trained on
+#   L{k}       k labelled episodes per task (L50 < L100 < L200 < L480)
+#   VO{b}_new  b new episodes per task beyond L{b}   (== L{2b} - L{b})
+#   VO{b}_all  every trainable episode beyond L{b}
+#
+# The video-only side is off by default (labelled-only runs); co-training runs
+# enable it and pick its key. Under manual equal weights the batch is a fixed
+# 50/50 regardless of how many episodes each side holds.
+defaults:
+  - vlabench@datasets.labeled
+  - vlabench@datasets.video_only
+  - _self_
+
+type: mixture
+weight_strategy: manual
+
+datasets:
+  labeled:
+    enabled: true
+    weight: 1.0
+    episode_split:
+      manifest: null   # <dataset_dir>/meta/task_balanced_split.json
+      key: L100
+      role: labeled
+
+  video_only:
+    enabled: false
+    weight: 1.0
+    # role=video_only implies drop_actions: zero action + zero proprio, both
+    # with all-False masks, video intact.
+    episode_split:
+      manifest: null
+      key: VO100_all
+      role: video_only

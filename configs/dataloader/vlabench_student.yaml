@@ -1,0 +1,40 @@
+# VLABench step-3 students of the Simple-WAM + IDM study (~/project/openwam/simplewam_idm):
+# every micro-batch = `batch_composition` labelled demos + action-free clips, with
+# training.timestep_sampling.mode=point_mass.
+#   labeled    L100 demos with their true actions: all three point-mass types
+#              (deploy = the fast policy, idm = the labeller, interior = the plane between)
+#   unlabeled  the 3,800 VO100_all clips, deploy .75 / interior .25 in every arm. When they
+#              carry action labels (pseudo labels; the true actions for the oracle) those are
+#              scored on deploy only (action_loss_types), so they train the fast policy and never
+#              the idm or the interior; a clip drawn at interior is video-only for that step.
+#              Without labels (role video_only; set action_loss_types=null) every draw is video-only.
+# The per-GPU training.batch_size must equal the sum of batch_composition.
+defaults:
+  - vlabench@datasets.labeled
+  - vlabench@datasets.unlabeled
+  - _self_
+
+type: mixture
+weight_strategy: manual
+batch_composition: {labeled: 4, unlabeled: 4}
+
+datasets:
+  labeled:
+    enabled: true
+    weight: 1.0
+    tau_types: {deploy: 0.45, idm: 0.15, interior: 0.40}
+    episode_split:
+      manifest: null   # <dataset_dir>/meta/task_balanced_split.json
+      key: L100
+      role: labeled
+
+  unlabeled:
+    enabled: true
+    weight: 1.0
+    drop_proprio: true
+    tau_types: {deploy: 0.75, idm: 0.0, interior: 0.25}
+    action_loss_types: [deploy]
+    episode_split:
+      manifest: null
+      key: VO100_all
+      role: labeled

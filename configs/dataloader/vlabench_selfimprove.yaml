@@ -1,0 +1,41 @@
+# VLABench self-improvement continuation (UniWAM Slow-to-Fast plan, phase 1 P1).
+#
+# Half of every batch is the expert demos D_L (the run's labelled manifest key);
+# the other half is recorded policy rollouts, packed by
+# openwam-hpc/tools/rollouts_to_lerobot.py, whose meta/rollout_split.json lists
+#   success   R+ : successful rollouts
+#   failure   R- : failed rollouts, timeouts included
+#   all
+# ``route`` decides where on the noise plane the rollout samples train:
+#   full  like any labelled sample: independent (sigma_v, sigma_a), video + action loss  (R+, self-imitation)
+#   fdm   actions as clean conditioning (sigma_a = 0), video loss only                    (R-, physics only)
+# The rollout side is off by default (A0: the other half is D_L as well).
+defaults:
+  - vlabench@datasets.labeled
+  - vlabench@datasets.rollout
+  - _self_
+
+type: mixture
+weight_strategy: manual
+
+datasets:
+  labeled:
+    enabled: true
+    weight: 1.0
+    route: full
+    drop_proprio: false   # true for an inverse-dynamics labeller (its targets have no robot state)
+    episode_split:
+      manifest: null   # <demo dataset_dir>/meta/task_balanced_split.json
+      key: L100
+      role: labeled
+
+  rollout:
+    enabled: false
+    weight: 1.0
+    dataset_dir: null  # a rollouts_to_lerobot.py dataset
+    route: full
+    drop_proprio: false
+    episode_split:
+      manifest: null   # <rollout dataset_dir>/meta/rollout_split.json
+      key: success
+      role: labeled

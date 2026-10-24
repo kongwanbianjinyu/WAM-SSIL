@@ -1,0 +1,68 @@
+# VLABench labelled / action-free co-training mixture.
+#
+# Both sub-sources read the SAME VLABench bucket; ``episode_split`` partitions
+# it deterministically so they never overlap (except under ``pool: same``, the
+# zero-new-content control). The labelled side keeps at most
+# ``cap_per_variant`` episodes of each of the 128 task variants; the video-only
+# side takes what is left, with its actions and proprio stripped.
+#
+# Per-variant capping (rather than a proportional subsample) is deliberate:
+# VLABench's variants are extremely unbalanced (4 / 23 / 296 episodes at
+# min / median / max), so a uniform 13% subsample would leave the median
+# variant with 3 episodes and the rarest with 0 — while track_1 evaluates
+# in-distribution across all of them. Capping covers every variant at any
+# budget. Cap 5 -> 638 labelled / 4362 pool; cap 10 -> 1203 / 3797.
+#
+# Build the variant map first (it is not in meta/episodes/*.parquet):
+#   python openwam-hpc/tools/build_vlabench_episode_variants.py --dataset-dir <dir>
+#
+# The four experiment arms (see 21_train_vlabench_cotrain.sbatch):
+#   1  datasets.video_only.enabled=false                       labelled only
+#   2  video_only.episode_split.pool=same                      same pixels, actions stripped
+#   3  video_only.episode_split.pool_cap_per_variant=<cap>     equal-sized new pixels
+#   4  video_only.episode_split.pool_cap_per_variant=null      all remaining pixels
+#
+# Arms 2-4 differ ONLY in which episodes the video-only side reads: batch
+# composition, labelled exposure, loss scale and gradient dose are identical.
+defaults:
+  - vlabench@datasets.labeled
+  - vlabench@datasets.video_only
+  - _self_
+
+type: mixture
+
+# manual + equal weights = a fixed 50/50 batch regardless of how many episodes
+# each side holds. This is what keeps "how much cheap data do I have" separate
+# from "how much of each batch is cheap data": arms 2-4 vary only the former.
+weight_strategy: manual
+
+datasets:
+  labeled:
+    enabled: true
+    weight: 1.0
+    episode_split:
+      variant_map: null      # set to <dataset_dir>/meta/episode_task_index.json
+      role: labeled
+      cap_per_variant: 5
+      # Episodes reserved for validation that NO training role may read. Taken
+      # from the tail of each variant's permutation, so the labelled prefix is
+      # unchanged by it -- but it MUST be set on the video_only side too, or
+      # arm 4's pool swallows the holdout and the held-out metric stops being
+      # held out for that arm alone.
+      holdout_per_variant: 2
+      seed: 42
+
+  video_only:
+    enabled: true
+    weight: 1.0
+    # role=video_only implies drop_actions: zero action + zero proprio, both
+    # with all-False masks, so the sample carries no action supervision and no
+    # fabricated state reading.
+    episode_split:
+      variant_map: null
+      role: video_only
+      pool: disjoint         # 'same' = arm 2 (the labelled episodes themselves)
+      cap_per_variant: 5     # MUST match the labelled side's cap
+      pool_cap_per_variant: null
+      holdout_per_variant: 2 # MUST match the labelled side's holdout
+      seed: 42               # MUST match the labelled side's seed

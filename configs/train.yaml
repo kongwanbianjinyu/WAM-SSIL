@@ -1,0 +1,127 @@
+defaults:
+  - model: dual_system            # [Optional]: dual_system(default), single_system, tri_system
+  - dataloader: robotwin          # [Optional]: robotwin(default), ebench, robocasa365, robocasa_gr1, robodojo, vlabench, libero
+  - _self_
+
+training:
+  # --- Debug ---
+  debug: false                    # Debug mode: max_steps=20, save@10, constant LR
+
+  # --- Optimizer ---
+  learning_rate: 1e-4             # Base learning rate for AdamW
+  adam_betas: [0.9, 0.95]         # AdamW (beta1, beta2)
+  weight_decay: 0.01              # AdamW weight decay
+  max_grad_norm: 1.0              # Gradient clipping max norm
+
+  # --- Schedule ---
+  num_epochs: 5                   # Total training epochs (null = step-only, driven solely by max_steps)
+  max_steps: null                 # Early stop after N steps (null = no limit; required when num_epochs is null)
+  batch_size: 16                   # Per-GPU batch size
+  gradient_accumulation_steps: 1  # Accumulate N micro-batches before optimizer step
+
+  # --- LR scheduler ---
+  lr_scheduler: cosine            # cosine with linear warmup; null = constant LR
+  warmup_ratio: 0.05              # Fraction of total steps for linear warmup
+  lr_min_ratio: 0.01              # Minimum LR as fraction of learning_rate
+
+  # --- Per-module LR (null = use base learning_rate) ---
+  action_lr: null                 # Override LR for action model parameters
+  video_lr: null                  # Override LR for video backbone parameters
+
+  # --- DeepSpeed / precision ---
+  mixed_precision: bf16           # bf16 / fp16 / no — training + deploy compute dtype
+  zero_stage: 2                   # DeepSpeed ZeRO stage: 1 or 2 (CLI override: training.zero_stage=1)
+  dist_timeout_min: null          # NCCL collective timeout in minutes (null = library default, 10)
+
+  # --- Memory optimization ---
+  use_gradient_checkpointing: true       # Recompute activations in backward instead of storing them: saves memory
+                                         # costs ~1 extra forward (standard term; cf. PyTorch/HF)
+  use_gradient_checkpointing_offload: false  # Offload checkpointed activations to CPU
+  initialize_model_on_cpu: false         # Load model on CPU, let DeepSpeed move to GPU
+  offload_optimizer_device: none         # DeepSpeed ZeRO optimizer-state offload: none / cpu
+
+  # --- Loss weights ---
+  lambda_video: 1.0               # Video flow-matching loss weight
+  lambda_action: 1.0              # Action flow-matching loss weight
+
+  # Expected fraction of a batch that carries action labels (= 1 - video-only
+  # mixing ratio). The action loss is divided by it. Leave null when every
+  # sample is labelled; set it whenever an action-free (video-only) source is
+  # mixed in, because the action loss averages over the FULL batch while those
+  # samples contribute 0 -- so without it, raising the video-only ratio quietly
+  # lowers the action stream's effective learning rate. Give the analytic value
+  # (e.g. 0.5 for a 50/50 mixture), not a per-batch count.
+  action_supervised_fraction: null
+
+  # --- Flow matching timestep range ---
+  max_timestep_boundary: 1.0      # Upper bound (fraction of total timesteps)
+  min_timestep_boundary: 0.0      # Lower bound (fraction of total timesteps)
+
+  # --- Joint (t_video, t_action) timestep sampling ---
+  # full : the two stream timesteps are drawn independently, so training covers
+  #        the whole 2-D noise plane (upstream default; paper Fig. 12c).
+  # edges: every sample lands on one of five 1-D paths through the plane, each
+  #        the trajectory of one inference regime (see edge_sampling.py):
+  #          diag  sigma_v = sigma_a          joint WAM  (deploy denoise_mode=sync)
+  #          vla   sigma_v = 1 (pure noise)   action-only policy (denoise_mode=vla)
+  #          idm   sigma_v = 0 (clean video)  inverse dynamics   (denoise_mode=idm, 2nd stage)
+  #          vp    sigma_a = 1 (pure noise)   video prediction   (denoise_mode=vp / idm 1st stage);
+  #                                           the only path for action-less (video-only) samples
+  #          fdm   sigma_a = 0 (clean action) forward dynamics / action-conditioned world model
+  #        A stream held at its clean endpoint is conditioning, not a target: its loss is
+  #        dropped for that sample. edge_probs are normalised; omitted edges get 0.
+  # point_mass: Simple-WAM + IDM in one model (point_mass_sampling.py; needs
+  #        attention_mask_mode=action_sees_video). Every sample draws a type:
+  #          deploy    tau = 1 (pure-noise video): the fast policy (deploy denoise_mode=vla)
+  #          idm       tau = idm_video_sigma (0 = clean recorded video), local context: the labeller
+  #          interior  the full-plane draw above
+  #        type_probs is the default; a source can declare its own with the reader kwarg tau_types.
+  timestep_sampling:
+    mode: full
+    edge_probs: {diag: 0.2, vla: 0.2, idm: 0.2, vp: 0.2, fdm: 0.2}
+    type_probs: {deploy: 0.45, idm: 0.15, interior: 0.40}
+    tau1_video_weight: 1.0        # video loss weight at tau = 1 (BSMNTW is exactly 0 there)
+    idm_video_sigma: 0.0          # noise level of the idm samples' video (0 = clean, timestep 0)
+    idm_null_context: 1.0         # P(idm sample gets the empty prompt and no proprio)
+    deploy_proprio_dropout: 0.2   # P(deploy sample loses the proprio token)
+
+  # --- Per-sample training modes (sources declare `modes` in the dataloader) ---
+  # When the mixture's sources set {policy, idm, video} probabilities, every sample
+  # draws one mode (openwam/model/architectures/mode_sampling.py) and contributes
+  # that mode's loss only; requires timestep_sampling.mode=full,
+  # action_supervised_fraction=null and model.architecture.attention_mask_mode in
+  # {action_sees_video, mutual} (+ policy_attention_mask_mode for the policy).
+  mode_sampling:
+    idm_drop_proprio: true        # the idm labels action-free video, which has no robot state
+    policy_proprio_dropout: 0.0   # share of policy samples trained without the proprio token
+
+  # --- Checkpoint ---
+  output_path: outputs/openwam_checkpoints            # Base directory for checkpoint output (relative to the launch cwd)
+  save_steps: 2000                # Save checkpoint every N steps (0 or null = disable saving)
+  save_full_states_for_resume: false  # Also save resumable full state (optimizer/scheduler/RNG) at each save;
+                                      # required for training.resume_ckpt_path, costs extra disk per checkpoint
+  keep_last_k_ckpts: 1           # Rolling window: keep only the last K checkpoints
+
+  # --- Finetune / Resume (mutually exclusive; both point to a training output dir, latest step auto-selected) ---
+  finetune_ckpt_path: null   # non-null: warm-start from latest weights in this dir (step from 0, new output dir)
+  resume_ckpt_path: null     # non-null: resume full state from latest in this dir (output reuses this dir)
+  # Branch points: keep the full state at these micro-steps (multiples of save_steps)
+  # as <run>/branch_state_step_N/ + branch_step_N.safetensors, exempt from rotation.
+  save_branch_state_at: []
+  # Continue another run's branch point (optimizer, LR schedule position, step count)
+  # on THIS run's data, into a new output dir. Needs
+  # finetune_ckpt_path=<source run>/branch_step_N.safetensors.
+  branch_state_dir: null
+  metrics_jsonl: false       # rank 0 appends every micro-step's metrics to <run>/train_metrics.jsonl
+
+  # --- Data loading ---
+  dataset_num_workers: 8          # DataLoader num_workers (0 = main process)
+
+project:
+  name: openwam
+  output_dir: outputs/${now:%Y-%m-%d_%H-%M-%S}
+  seed: 42
+  wandb:
+    project: openwam
+    run_name: null
+    entity: null

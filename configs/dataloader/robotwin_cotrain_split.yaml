@@ -1,0 +1,47 @@
+# RoboTwin 2.0 mixture whose labeled and video-only demonstrations come from the SAME randomized scenes
+# (the VLABench design: a few labeled demonstrations plus video-only ones of the same distribution).
+#   labeled       clean_50 demonstrations with their actions
+#   labeled_rand  randomized_500 episodes [0, 50) of every task, with their actions
+#   unlabeled     randomized_500 episodes [50, 500) of every task, without actions and proprio (video stream only)
+# Equal numbers of labeled and video-only samples per micro-batch. All sources normalize with one stats file.
+defaults:
+  - robotwin@datasets.labeled
+  - robotwin@datasets.labeled_rand
+  - robotwin@datasets.unlabeled
+  - _self_
+
+type: mixture
+weight_strategy: manual
+batch_composition: {labeled: 2, labeled_rand: 2, unlabeled: 4}
+
+datasets:
+  labeled:
+    enabled: true
+    weight: 1.0
+    variant: clean_50
+    normalization_stats_path: null   # set to the shared stats file
+    tasks: null
+    episode_range: null
+    drop_actions: false
+    drop_proprio: false
+    tau_types: {deploy: 0.45, idm: 0.15, interior: 0.40}
+  labeled_rand:
+    enabled: true
+    weight: 1.0
+    variant: randomized_500
+    normalization_stats_path: null
+    tasks: null
+    episode_range: [0, 50]
+    drop_actions: false
+    drop_proprio: false
+    tau_types: {deploy: 0.45, idm: 0.15, interior: 0.40}
+  unlabeled:
+    enabled: true
+    weight: 1.0
+    variant: randomized_500
+    normalization_stats_path: null
+    tasks: null
+    episode_range: [50, 500]
+    drop_actions: true
+    drop_proprio: true
+    tau_types: {deploy: 0.75, idm: 0.0, interior: 0.25}

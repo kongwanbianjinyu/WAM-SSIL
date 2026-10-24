@@ -1,0 +1,60 @@
+# RoboTwin 2.0 Full data with a share r of video-action demonstrations, taken from clean AND randomized scenes alike
+# (the VLABench definition: keep the actions of a share r of every task's demonstrations, strip the rest):
+#   labeled          clean_50 episodes [0, 50r) of every task, with their actions
+#   labeled_rand     randomized_500 episodes [0, 500r) of every task, with their actions
+#   unlabeled_clean  clean_50 episodes [50r, 50), without actions and proprio (video stream only)
+#   unlabeled        randomized_500 episodes [500r, 500), without actions and proprio
+# The episode ranges are set by 54_train_robotwin.sbatch (ARM=SHR / SHL, SHARE=<percent>). Clean and randomized
+# scenes are balanced 1:1 within each role, as in the all-action run (4 clean + 4 randomized per micro-batch).
+defaults:
+  - robotwin@datasets.labeled
+  - robotwin@datasets.labeled_rand
+  - robotwin@datasets.unlabeled_clean
+  - robotwin@datasets.unlabeled
+  - _self_
+
+type: mixture
+weight_strategy: manual
+batch_composition: {labeled: 2, labeled_rand: 2, unlabeled_clean: 2, unlabeled: 2}
+
+datasets:
+  labeled:
+    enabled: true
+    weight: 1.0
+    variant: clean_50
+    normalization_stats_path: null   # set to the shared stats file
+    tasks: null
+    episode_range: [0, 5]
+    drop_actions: false
+    drop_proprio: false
+    tau_types: {deploy: 0.45, idm: 0.15, interior: 0.40}
+  labeled_rand:
+    enabled: true
+    weight: 1.0
+    variant: randomized_500
+    normalization_stats_path: null
+    tasks: null
+    episode_range: [0, 50]
+    drop_actions: false
+    drop_proprio: false
+    tau_types: {deploy: 0.45, idm: 0.15, interior: 0.40}
+  unlabeled_clean:
+    enabled: true
+    weight: 1.0
+    variant: clean_50
+    normalization_stats_path: null
+    tasks: null
+    episode_range: [5, 50]
+    drop_actions: true
+    drop_proprio: true
+    tau_types: {deploy: 0.75, idm: 0.0, interior: 0.25}
+  unlabeled:
+    enabled: true
+    weight: 1.0
+    variant: randomized_500
+    normalization_stats_path: null
+    tasks: null
+    episode_range: [50, 500]
+    drop_actions: true
+    drop_proprio: true
+    tau_types: {deploy: 0.75, idm: 0.0, interior: 0.25}
