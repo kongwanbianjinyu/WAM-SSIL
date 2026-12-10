@@ -3,8 +3,8 @@
 <p align="center">
   <a href="https://kongwanbianjinyu.github.io/">Jiachen Jiang</a> &nbsp;·&nbsp;
   <a href="https://zheda-mai.github.io/">Zheda Mai</a> &nbsp;·&nbsp;
-  Huminhao Zhu &nbsp;·&nbsp;
-  Yifei Yao &nbsp;·&nbsp;
+  <a href="https://scholar.google.com/citations?user=_A95xeEAAAAJ&amp;hl=en">Huminhao Zhu</a> &nbsp;·&nbsp;
+  <a href="https://scholar.google.com/citations?user=XLOJ7R0AAAAJ&amp;hl=en">Yifei Yao</a> &nbsp;·&nbsp;
   <a href="https://zhihuizhu.github.io/">Zhihui Zhu</a>
   <br>
   The Ohio State University
