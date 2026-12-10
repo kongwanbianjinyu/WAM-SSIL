@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download the Table 1 checkpoints from https://huggingface.co/jiachenjiang/video-only-wam.
+"""Download the checkpoints of the main results from https://huggingface.co/jiachenjiang/video-only-wam.
 
   python reproduce/download_checkpoints.py                      # all six (~149 GB)
   python reproduce/download_checkpoints.py vlabench/ours        # one model (~25 GB)

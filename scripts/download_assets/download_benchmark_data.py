@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Interactive downloader for OpenWAM benchmark datasets.
+"""Interactive downloader for the training demonstrations of the two benchmarks (from OpenWAM).
 
 Fetches a benchmark's training data from HuggingFace into the assets data
 directory (folder name = benchmark name), then makes sure the in-dataset
@@ -93,27 +93,6 @@ BENCHMARKS: dict[str, Benchmark] = {
         allow_patterns=("dataset/*aloha-agilex*.zip",),
     ),
     "2": Benchmark(
-        "RoboDojo",
-        "RoboDojo-Benchmark/RoboDojo",
-        "robodojo",
-        approx_gb=488.0,
-        config="robodojo.yaml",
-        allow_patterns=("data/RoboDojo/**",),
-        strip_prefix="data/RoboDojo",
-        config_note="robodojo.yaml serves both corpora — keep variant: sim for this one.",
-    ),
-    "3": Benchmark(
-        "RoboDojo-Real",
-        "RoboDojo-Benchmark/RoboDojo",
-        "robodojo-real",
-        approx_gb=255.0,
-        config="robodojo.yaml",
-        allow_patterns=("data/RoboDojo_real/**",),
-        strip_prefix="data/RoboDojo_real",
-        config_note="robodojo.yaml serves both corpora — also set variant: real (and the embodiment) for this one.",
-    ),
-    "4": Benchmark("LIBERO", "OpenWAM/LIBERO", "libero", approx_gb=1.9, config="libero.yaml"),
-    "5": Benchmark(
         "VLABench",
         "OpenWAM/VLABench",
         "vlabench",
@@ -122,24 +101,6 @@ BENCHMARKS: dict[str, Benchmark] = {
         # Mirror of VLABench/vlabench_primitive_ft_lerobot_video repacked into
         # 16 large tars (the upstream repo's ~19k small files download at
         # request-latency, not bandwidth); unpacked automatically.
-    ),
-    "6": Benchmark(
-        "EBench",
-        "InternRobotics/EBench-Dataset",
-        "ebench",
-        approx_gb=305.0,
-        config="ebench.yaml",
-        ignore_patterns=(".ipynb_checkpoints/**", "**/.ipynb_checkpoints/**"),
-    ),
-    "7": Benchmark("RoboCasa365", "OpenWAM/RoboCasa365", "robocasa365", approx_gb=78.0, config="robocasa365.yaml"),
-    "8": Benchmark(
-        "RoboCasa_GR1",
-        "OpenWAM/RoboCasa_GR1",
-        "robocasa-gr1",
-        approx_gb=43.9,
-        config="robocasa_gr1.yaml",
-        # 24 per-task tars + loose meta/ (the flat layout's ~48k small files
-        # download at request-latency, not bandwidth); unpacked automatically.
     ),
 }
 

@@ -202,17 +202,9 @@ client_results/
 # uv lockfile (not tracked; project does not pin a uv workflow)
 uv.lock
 
-# Downloaded checkpoints and benchmark data (populated by scripts/download_assets/)
+# Downloaded checkpoints and benchmark data (scripts/download_assets/, reproduce/download_checkpoints.py)
 assets/
+checkpoints/
 
-# Versioned user documentation stored with project assets.
-!assets/
-assets/*
-!assets/openwam_usage_docs/
-!assets/openwam_usage_docs/**
-# Versioned repository images.
-!assets/repo_images/
-!assets/repo_images/**
-# Versioned RoboDojo score verification (see issue #23).
-!assets/robodojo_verification/
-!assets/robodojo_verification/**
+# Evaluation and probe outputs
+results/

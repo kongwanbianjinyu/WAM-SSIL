@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Evaluate one checkpoint on RoboTwin 2.0 as in Table 1: 50 tasks, clean and randomized scenes,
-# 20 episodes per task and scene type (RoboTwin's eval seeds; unseen textures in randomized scenes).
+# Evaluate one checkpoint on RoboTwin 2.0 as in the main results (Tab. 7 of the paper): 50 tasks, clean and
+# randomized scenes, 20 episodes per task and scene type (RoboTwin's eval seeds; unseen textures in randomized scenes).
 #   ROBOTWIN_PATH=/path/to/RoboTwin ROBOTWIN_PYTHON=/path/to/robotwin/bin/python \
 #     bash reproduce/eval_robotwin.sh checkpoints/robotwin/ours results/robotwin/ours [n_gpus] [clients_per_server]
 # Run from the repository root. The server keeps one policy per connection, so several simulators can

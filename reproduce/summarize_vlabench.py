@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Print the Table 1 VLABench row for one results directory written by reproduce/eval_vlabench.sh."""
+"""Print the VLABench row of the main results (Tab. 7 of the paper) for one results directory
+written by reproduce/eval_vlabench.sh."""
 import json
 from decimal import ROUND_HALF_UP, Decimal
 import os

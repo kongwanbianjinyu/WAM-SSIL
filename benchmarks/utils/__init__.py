@@ -36,7 +36,7 @@ Public surface — the only names you need:
     ServerError           structured server error (``.status`` / ``.code`` / ``.message``)
 
 Minimal deps: ``numpy``, ``Pillow``, ``websockets`` (``opencv-python`` only if you
-decode camera frames yourself). Full step-by-step guide: ``benchmarks/README.md``.
+decode camera frames yourself). Full step-by-step guide: OpenWAM's ``benchmarks/README.md``.
 The wire contract (message types) lives in ``benchmarks/utils/transport.py``
 (client mirror; the server-side source of truth is ``openwam/deploy/server.py``).
 """

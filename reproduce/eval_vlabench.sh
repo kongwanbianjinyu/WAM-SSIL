@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Evaluate one checkpoint on the five VLABench tracks of Table 1 (Tracks 1, 2, 3, 4, 6; 50 episodes per task).
+# Evaluate one checkpoint on the five VLABench tracks of the main results (Tab. 7 of the paper):
+# Tracks 1, 2, 3, 4 and 6 with 50 episodes per task.
 #   VLABENCH_PATH=/path/to/VLABench VLABENCH_PYTHON=/path/to/vlabench/bin/python \
 #     bash reproduce/eval_vlabench.sh checkpoints/vlabench/ours results/vlabench/ours [n_gpus]
 # Run from the repository root. One policy server and one simulator per GPU.
